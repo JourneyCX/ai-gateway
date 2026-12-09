@@ -21,7 +21,7 @@ import {
 } from './bakeoff/lib';
 
 const MODELS: Array<{ id: string; label: string }> = [
-  { id: 'deepseek-v4-flash', label: 'DeepSeek V4 Flash' },
+  { id: 'deepseek-flash', label: 'DeepSeek V4.1 Flash' },
   { id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },

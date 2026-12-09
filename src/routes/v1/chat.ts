@@ -56,6 +56,14 @@ export async function chatRoutes(fastify: FastifyInstance): Promise<void> {
       const endTimer = requestDuration.startTimer({ tenant_id: String(tenantId), model: body.model });
 
       const provider = providerForModel(body.model);
+
+      // Anthropic rejects empty or whitespace-only text blocks. Refuse such a user message here,
+      // before any upstream call. DeepSeek requests are left exactly as they were.
+      if (provider === 'anthropic' && body.messages.some((m) => m.role === 'user' && m.content.trim() === '')) {
+        endTimer();
+        requestsTotal.inc({ tenant_id: String(tenantId), model: body.model, status: '400' });
+        return reply.code(400).send({ error: 'user message content must not be empty' });
+      }
       // A tool-calling exchange is never served from, or stored in, the response cache:
       // the same messages can legitimately need a different tool call, and a cached
       // tool_calls reply would replay an action the caller never asked for this time.

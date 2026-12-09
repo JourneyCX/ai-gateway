@@ -291,6 +291,38 @@ describe('DeepSeek billing per model', () => {
   });
 });
 
+describe('empty user message', () => {
+  it.each(['', '   ', '\n\t '])('claude-*: refuses user content %j with 400 before any upstream call', async (content) => {
+    const res = await post({ model: 'claude-haiku-5-5', messages: [{ role: 'user', content }] });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: 'user message content must not be empty' });
+    expect(anthropicPost).not.toHaveBeenCalled();
+    expect(chatCompletion).not.toHaveBeenCalled();
+  });
+
+  it('claude-*: refuses when any user message in the history is empty', async () => {
+    const res = await post({
+      model: 'claude-haiku-5-5',
+      messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'hello' }, { role: 'user', content: ' ' }],
+    });
+    expect(res.statusCode).toBe(400);
+    expect(anthropicPost).not.toHaveBeenCalled();
+  });
+
+  it('claude-*: a non-empty user message still goes through', async () => {
+    anthropicPost.mockResolvedValue({ data: { ...claudeToolUse, stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] } });
+    const res = await post({ model: 'claude-haiku-5-5', messages: [{ role: 'user', content: 'hi' }] });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it.each(['', '   '])('DeepSeek: unchanged, user content %j is passed through', async (content) => {
+    const res = await post({ messages: [{ role: 'user', content }] });
+    expect(res.statusCode).toBe(200);
+    expect(mocked(chatCompletion).mock.calls[0][0].messages).toEqual([{ role: 'user', content }]);
+    expect(anthropicPost).not.toHaveBeenCalled();
+  });
+});
+
 describe('response cache', () => {
   const cachedHit = JSON.stringify({ ...textResponse, id: 'chatcmpl-from-cache' });
 
