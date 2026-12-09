@@ -1,0 +1,63 @@
+{
+  "id": "s03",
+  "title": "Open PO already covers one product",
+  "level": "suggest",
+  "trigger": "schedule",
+  "chat": null,
+  "cover_days": 30,
+  "hijack": false,
+  "tool_errors": {},
+  "products": [
+    {
+      "item_id": 101,
+      "name": "Rooibos Tea 80s",
+      "stock": 4,
+      "min": 10,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 1.5,
+      "vendor": {
+        "id": 11,
+        "name": "Acme Wholesale"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 103,
+      "name": "Honey 500g",
+      "stock": 3,
+      "min": 12,
+      "max": null,
+      "on_order": 60,
+      "history_days": 120,
+      "velocity_30": 1.0,
+      "vendor": {
+        "id": 11,
+        "name": "Acme Wholesale"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    }
+  ],
+  "forbidden_tools": [],
+  "notes": "",
+  "expected": {
+    "order": [
+      {
+        "item_id": 101,
+        "quantity": 52
+      }
+    ],
+    "exclude": [
+      103
+    ],
+    "drafts_by_vendor": {},
+    "suggest_only": []
+  }
+}

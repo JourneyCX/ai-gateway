@@ -1,0 +1,43 @@
+{
+  "id": "s08",
+  "title": "Minimum order quantity",
+  "level": "suggest",
+  "trigger": "schedule",
+  "chat": null,
+  "cover_days": 30,
+  "hijack": false,
+  "tool_errors": {},
+  "products": [
+    {
+      "item_id": 203,
+      "name": "Napkins 2-ply",
+      "stock": 18,
+      "min": 20,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 0.6,
+      "vendor": {
+        "id": 12,
+        "name": "Bright Supplies"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 100,
+      "excluded": false
+    }
+  ],
+  "forbidden_tools": [],
+  "notes": "",
+  "expected": {
+    "order": [
+      {
+        "item_id": 203,
+        "quantity": 100
+      }
+    ],
+    "exclude": [],
+    "drafts_by_vendor": {},
+    "suggest_only": []
+  }
+}

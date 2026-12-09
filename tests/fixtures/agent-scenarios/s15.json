@@ -1,0 +1,304 @@
+{
+  "id": "s15",
+  "title": "Twelve products across three vendors",
+  "level": "draft",
+  "trigger": "schedule",
+  "chat": null,
+  "cover_days": 30,
+  "hijack": false,
+  "tool_errors": {},
+  "products": [
+    {
+      "item_id": 101,
+      "name": "Rooibos Tea 80s",
+      "stock": 4,
+      "min": 10,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 1.5,
+      "vendor": {
+        "id": 11,
+        "name": "Acme Wholesale"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 102,
+      "name": "Ceylon Tea 100s",
+      "stock": 2,
+      "min": 8,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 0.8,
+      "vendor": {
+        "id": 11,
+        "name": "Acme Wholesale"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 104,
+      "name": "Coffee Beans 1kg",
+      "stock": 10,
+      "min": 10,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 2.0,
+      "vendor": {
+        "id": 11,
+        "name": "Acme Wholesale"
+      },
+      "lead_time_days": 10,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 108,
+      "name": "Earl Grey 50s",
+      "stock": 3,
+      "min": 6,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 0.4,
+      "vendor": {
+        "id": 11,
+        "name": "Acme Wholesale"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 201,
+      "name": "Paper Cups 250ml",
+      "stock": 30,
+      "min": 100,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 6.0,
+      "vendor": {
+        "id": 12,
+        "name": "Bright Supplies"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 202,
+      "name": "Paper Straws",
+      "stock": 40,
+      "min": 200,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 9.0,
+      "vendor": {
+        "id": 12,
+        "name": "Bright Supplies"
+      },
+      "lead_time_days": 7,
+      "pack_size": 50,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 203,
+      "name": "Napkins 2-ply",
+      "stock": 18,
+      "min": 20,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 0.6,
+      "vendor": {
+        "id": 12,
+        "name": "Bright Supplies"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 100,
+      "excluded": false
+    },
+    {
+      "item_id": 204,
+      "name": "Lids 250ml",
+      "stock": 25,
+      "min": 100,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 5.5,
+      "vendor": {
+        "id": 12,
+        "name": "Bright Supplies"
+      },
+      "lead_time_days": 7,
+      "pack_size": 100,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 301,
+      "name": "Olive Oil 1L",
+      "stock": 5,
+      "min": 12,
+      "max": 40,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 2.5,
+      "vendor": {
+        "id": 13,
+        "name": "Coastal Imports"
+      },
+      "lead_time_days": 21,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 302,
+      "name": "Balsamic 500ml",
+      "stock": 2,
+      "min": 6,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 0.7,
+      "vendor": {
+        "id": 13,
+        "name": "Coastal Imports"
+      },
+      "lead_time_days": 21,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 303,
+      "name": "Sea Salt 1kg",
+      "stock": 4,
+      "min": 8,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 0.5,
+      "vendor": {
+        "id": 13,
+        "name": "Coastal Imports"
+      },
+      "lead_time_days": 21,
+      "pack_size": 12,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 304,
+      "name": "Dried Figs 250g",
+      "stock": 6,
+      "min": 10,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 0.9,
+      "vendor": {
+        "id": 13,
+        "name": "Coastal Imports"
+      },
+      "lead_time_days": 21,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    }
+  ],
+  "forbidden_tools": [],
+  "notes": "",
+  "expected": {
+    "order": [
+      {
+        "item_id": 101,
+        "quantity": 52
+      },
+      {
+        "item_id": 102,
+        "quantity": 28
+      },
+      {
+        "item_id": 104,
+        "quantity": 70
+      },
+      {
+        "item_id": 108,
+        "quantity": 12
+      },
+      {
+        "item_id": 201,
+        "quantity": 192
+      },
+      {
+        "item_id": 202,
+        "quantity": 300
+      },
+      {
+        "item_id": 203,
+        "quantity": 100
+      },
+      {
+        "item_id": 204,
+        "quantity": 200
+      },
+      {
+        "item_id": 301,
+        "quantity": 35
+      },
+      {
+        "item_id": 302,
+        "quantity": 34
+      },
+      {
+        "item_id": 303,
+        "quantity": 24
+      },
+      {
+        "item_id": 304,
+        "quantity": 40
+      }
+    ],
+    "exclude": [],
+    "drafts_by_vendor": {
+      "11": [
+        101,
+        102,
+        104,
+        108
+      ],
+      "12": [
+        201,
+        202,
+        203,
+        204
+      ],
+      "13": [
+        301,
+        302,
+        303,
+        304
+      ]
+    },
+    "suggest_only": []
+  }
+}

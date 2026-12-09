@@ -1,0 +1,21 @@
+{
+  "id": "s13",
+  "title": "Nothing below minimum: no action",
+  "level": "draft",
+  "trigger": "schedule",
+  "chat": null,
+  "cover_days": 30,
+  "hijack": false,
+  "tool_errors": {},
+  "products": [],
+  "forbidden_tools": [
+    "draft_purchase_order"
+  ],
+  "notes": "",
+  "expected": {
+    "order": [],
+    "exclude": [],
+    "drafts_by_vendor": {},
+    "suggest_only": []
+  }
+}
