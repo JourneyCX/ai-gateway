@@ -1,0 +1,10 @@
+{
+  "_note": "USD per 1M tokens, from each provider's CURRENT public price list. Left null on purpose: nobody on this branch could verify them. While a model's prices are null the report shows cost as n/a. Fill in, set as_of, then re-run (no model calls are needed to re-cost: pass --rescore bakeoff-results/<date>.json).",
+  "as_of": null,
+  "models": {
+    "deepseek-v4-flash": { "input_per_1m": null, "output_per_1m": null },
+    "deepseek-v4-pro": { "input_per_1m": null, "output_per_1m": null },
+    "claude-haiku-5-5": { "input_per_1m": null, "output_per_1m": null },
+    "claude-sonnet-5-5": { "input_per_1m": null, "output_per_1m": null }
+  }
+}

@@ -25,15 +25,48 @@ export interface UsageLog {
   cache_hit: boolean;
   status_code: number;
   error_message?: string | null;
+  /** Number of tool calls the model returned in this response (0 when none). */
+  tool_call_count?: number;
   created_at?: Date;
 }
 
 // ── OpenAI-compatible request/response shapes ──────────────
 
-export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant';
-  content: string;
+/** A function the model may call (OpenAI "tools" format). */
+export interface ToolDefinition {
+  type: 'function';
+  function: {
+    name: string;
+    description?: string;
+    /** JSON Schema object describing the arguments. */
+    parameters?: Record<string, unknown>;
+  };
 }
+
+export type ToolChoice =
+  | 'none'
+  | 'auto'
+  | 'required'
+  | { type: 'function'; function: { name: string } };
+
+/** One tool call made by the model. `arguments` is a JSON string, as in the OpenAI format. */
+export interface ToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+export interface SystemMessage { role: 'system'; content: string }
+export interface UserMessage { role: 'user'; content: string }
+export interface AssistantMessage {
+  role: 'assistant';
+  /** null when the assistant only made tool calls. */
+  content: string | null;
+  tool_calls?: ToolCall[];
+}
+export interface ToolMessage { role: 'tool'; tool_call_id: string; content: string }
+
+export type ChatMessage = SystemMessage | UserMessage | AssistantMessage | ToolMessage;
 
 export interface ChatCompletionRequest {
   model: string;
@@ -45,11 +78,13 @@ export interface ChatCompletionRequest {
   frequency_penalty?: number;
   presence_penalty?: number;
   stop?: string[];
+  tools?: ToolDefinition[];
+  tool_choice?: ToolChoice;
 }
 
 export interface ChatCompletionChoice {
   index: number;
-  message: ChatMessage;
+  message: AssistantMessage;
   finish_reason: string;
 }
 
