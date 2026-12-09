@@ -149,8 +149,9 @@ DeepSeek's `tool_calls` and `finish_reason: "tool_calls"` come back unchanged.
 - **Unknown request fields** are ignored and never forwarded.
 - **Claude differences:** `temperature` is capped at 1; `top_p` is sent only without `temperature`;
   penalties are dropped; `max_tokens` defaults to `ANTHROPIC_DEFAULT_MAX_TOKENS`.
-- **Claude is refused (503) rather than served unbilled** when `ANTHROPIC_API_KEY` is unset or the
-  model has no entry in `ANTHROPIC_COST_RATES`.
+- **Every model needs a cost rate.** A request is refused (503) rather than served unbilled or billed at
+  another model's price when the model has no entry in `DEEPSEEK_COST_RATES` (exact id; only
+  `deepseek-chat` by default) or `ANTHROPIC_COST_RATES` (or `ANTHROPIC_API_KEY` is unset).
 
 Model bake-off for the agents work (WP 1.2): `npm run bakeoff -- --dry-run`, then see
 [`scripts/bakeoff.ts`](scripts/bakeoff.ts) and `tests/fixtures/agent-scenarios/README.md`.
@@ -273,6 +274,7 @@ All configuration via environment variables (see [`.env.example`](.env.example))
 | `ADMIN_API_KEY` | required | Key for admin endpoints |
 | `DATABASE_URL` | required | PostgreSQL connection string |
 | `REDIS_URL` | required | Redis connection string |
+| `DEEPSEEK_COST_RATES` | `{"deepseek-chat":{"input":0.56,"output":1.68}}` | JSON `{"model-id":{"input":USD,"output":USD}}` per 1M tokens, exact model id; a non-claude model without an entry is refused (503) |
 | `ANTHROPIC_API_KEY` | unset | Enables `claude-*` models |
 | `ANTHROPIC_COST_RATES` | `{}` | JSON `{"model-id":{"input":USD,"output":USD}}` per 1M tokens; a claude model without an entry is refused |
 | `ANTHROPIC_BASE_URL` / `_VERSION` / `_TIMEOUT_MS` / `_MAX_RETRIES` / `_DEFAULT_MAX_TOKENS` | see `.env.example` | Anthropic client settings |

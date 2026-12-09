@@ -10,8 +10,8 @@ import {
   anthropicRatesFor,
   AnthropicError,
   InvalidToolArgumentsError,
-  ProviderNotConfiguredError,
 } from '../../services/anthropic';
+import { deepseekRatesFor, ProviderNotConfiguredError } from '../../services/rates';
 import { providerForModel } from '../../services/provider';
 import { chatRequestSchema, usesToolCalling } from '../../schemas/chat';
 import { getCachedResponse, setCachedResponse } from '../../services/cache';
@@ -61,19 +61,19 @@ export async function chatRoutes(fastify: FastifyInstance): Promise<void> {
       // tool_calls reply would replay an action the caller never asked for this time.
       const bypassCache = usesToolCalling(body);
 
+      // Every model needs a configured cost rate; without one the request is refused before
+      // any upstream call, so nothing is ever served unbilled or billed at another model's rate.
       let rates;
-      if (provider === 'anthropic') {
-        try {
-          rates = anthropicRatesFor(body.model);
-        } catch (err) {
-          endTimer();
-          if (err instanceof ProviderNotConfiguredError) {
-            errorsTotal.inc({ tenant_id: String(tenantId), error_type: 'provider_not_configured' });
-            requestsTotal.inc({ tenant_id: String(tenantId), model: body.model, status: '503' });
-            return reply.code(503).send({ error: 'Model is not available on this gateway.' });
-          }
-          throw err;
+      try {
+        rates = provider === 'anthropic' ? anthropicRatesFor(body.model) : deepseekRatesFor(body.model);
+      } catch (err) {
+        endTimer();
+        if (err instanceof ProviderNotConfiguredError) {
+          errorsTotal.inc({ tenant_id: String(tenantId), error_type: 'provider_not_configured' });
+          requestsTotal.inc({ tenant_id: String(tenantId), model: body.model, status: '503' });
+          return reply.code(503).send({ error: 'Model is not available on this gateway.' });
         }
+        throw err;
       }
 
       // ── 1. Cache check ───────────────────────────────────

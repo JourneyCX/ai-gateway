@@ -3,6 +3,9 @@ import { config } from '../config';
 import { logger } from '../utils/logger';
 import { GatewayTimeoutError } from './deepseek';
 import type { ModelRates } from './billing';
+import { ProviderNotConfiguredError } from './rates';
+
+export { ProviderNotConfiguredError };
 import type {
   AssistantMessage,
   ChatCompletionRequest,
@@ -18,14 +21,6 @@ export class AnthropicError extends Error {
   constructor(message: string, public readonly statusCode: number) {
     super(message);
     this.name = 'AnthropicError';
-  }
-}
-
-/** The Claude provider has no API key, or the model has no configured cost rate. */
-export class ProviderNotConfiguredError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ProviderNotConfiguredError';
   }
 }
 

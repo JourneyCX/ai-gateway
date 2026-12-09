@@ -3,25 +3,25 @@ import { z } from 'zod';
 
 loadEnv();
 
-// Per-model Anthropic prices, USD per 1M tokens, as JSON:
-//   {"claude-haiku-5-5":{"input":1,"output":5}}
-// A request for a claude-* model with no entry here is refused (503) rather than served unbilled.
-const anthropicRates = z
-  .string()
-  .default('{}')
-  .transform((raw, ctx) => {
-    try {
-      return z
-        .record(z.object({ input: z.number().nonnegative(), output: z.number().nonnegative() }))
-        .parse(JSON.parse(raw));
-    } catch {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'must be JSON like {"claude-haiku-5-5":{"input":1,"output":5}} (USD per 1M tokens)',
-      });
-      return z.NEVER;
-    }
-  });
+// Per-model prices, USD per 1M tokens, as JSON: {"model-id":{"input":1,"output":5}}.
+// A request for a model with no entry is refused (503) rather than served unbilled.
+const costRates = (fallback: string) =>
+  z
+    .string()
+    .default(fallback)
+    .transform((raw, ctx) => {
+      try {
+        return z
+          .record(z.object({ input: z.number().nonnegative(), output: z.number().nonnegative() }))
+          .parse(JSON.parse(raw));
+      } catch {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'must be JSON like {"model-id":{"input":1,"output":5}} (USD per 1M tokens)',
+        });
+        return z.NEVER;
+      }
+    });
 
 const schema = z.object({
   // Server
@@ -37,6 +37,9 @@ const schema = z.object({
   DEEPSEEK_BASE_URL: z.string().url().default('https://api.deepseek.com'),
   DEEPSEEK_TIMEOUT_MS: z.coerce.number().default(30000),
   DEEPSEEK_MAX_RETRIES: z.coerce.number().default(3),
+  // Only deepseek-chat has a rate by default (today's 0.56 / 1.68). Add every other DeepSeek model
+  // you serve, e.g. deepseek-v4-pro; one without an entry is refused with 503.
+  DEEPSEEK_COST_RATES: costRates('{"deepseek-chat":{"input":0.56,"output":1.68}}'),
 
   // Anthropic (Claude) -- optional: without a key, claude-* requests get 503
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
@@ -46,7 +49,7 @@ const schema = z.object({
   ANTHROPIC_MAX_RETRIES: z.coerce.number().default(3),
   // The Messages API requires max_tokens; used when the caller sends none
   ANTHROPIC_DEFAULT_MAX_TOKENS: z.coerce.number().int().positive().default(4096),
-  ANTHROPIC_COST_RATES: anthropicRates,
+  ANTHROPIC_COST_RATES: costRates('{}'),
 
   // Database
   DATABASE_URL: z.string().min(1),

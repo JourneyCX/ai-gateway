@@ -15,6 +15,10 @@ jest.mock('../../src/config', () => ({
     DEEPSEEK_BASE_URL: 'http://deepseek.invalid',
     DEEPSEEK_TIMEOUT_MS: 1000,
     DEEPSEEK_MAX_RETRIES: 1,
+    DEEPSEEK_COST_RATES: {
+      'deepseek-chat': { input: 0.56, output: 1.68 },
+      'deepseek-v4-pro': { input: 2, output: 8 },
+    },
     ANTHROPIC_API_KEY: 'sk-ant-test',
     ANTHROPIC_BASE_URL: 'http://anthropic.invalid',
     ANTHROPIC_VERSION: '2023-06-01',
@@ -246,6 +250,44 @@ describe('DeepSeek (default provider)', () => {
     ];
     for (const c of cases) expect((await post(c)).statusCode).toBe(400);
     expect(chatCompletion).not.toHaveBeenCalled();
+  });
+});
+
+describe('DeepSeek billing per model', () => {
+  const usage = { prompt_tokens: 1_000_000, completion_tokens: 1_000_000, total_tokens: 2_000_000 };
+
+  it("keeps deepseek-chat on today's rate (0.56 in, 1.68 out, x10 markup)", async () => {
+    mocked(chatCompletion).mockResolvedValue({ ...textResponse, usage });
+    await post({ messages: [{ role: 'user', content: 'Hello' }] });
+    await flush();
+    // gateway 0.56 + 1.68 = 2.24; cost_usd = gateway + tenant charge (x10) = 2.24 + 22.4
+    expect(lastUsageInsert()?.costUsd).toBeCloseTo(24.64, 4);
+  });
+
+  it('bills deepseek-v4-pro at its own rate, not the default', async () => {
+    mocked(chatCompletion).mockResolvedValue({ ...textResponse, model: 'deepseek-v4-pro', usage });
+    const res = await post({ model: 'deepseek-v4-pro', messages: [{ role: 'user', content: 'Hello' }] });
+    await flush();
+    expect(res.statusCode).toBe(200);
+    // gateway 2 + 8 = 10; cost_usd = 10 + 100
+    expect(lastUsageInsert()).toMatchObject({ model: 'deepseek-v4-pro' });
+    expect(lastUsageInsert()?.costUsd).toBeCloseTo(110, 4);
+  });
+
+  it.each(['deepseek-reasoner', 'deepseek-chat-x', 'gpt-4o', 'constructor'])(
+    'refuses %s, which has no configured rate (503) before any upstream call',
+    async (model) => {
+      const res = await post({ model, messages: [{ role: 'user', content: 'Hello' }] });
+      expect(res.statusCode).toBe(503);
+      expect(chatCompletion).not.toHaveBeenCalled();
+      expect(anthropicPost).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses an unrated model even when a cached answer exists', async () => {
+    mocked(redisGet).mockImplementation(async (key: string) => (key.startsWith('cache:') ? JSON.stringify(textResponse) : null));
+    const res = await post({ model: 'deepseek-reasoner', messages: [{ role: 'user', content: 'Hello' }] });
+    expect(res.statusCode).toBe(503);
   });
 });
 

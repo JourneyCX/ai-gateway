@@ -142,8 +142,8 @@ components:
           example: deepseek-chat
           description: |
             Selects the provider. `claude-*` goes to Anthropic (Messages API, mapped both ways);
-            anything else, including the default, goes to DeepSeek. A `claude-*` model with no
-            configured cost rate (or no Anthropic key) is refused with 503.
+            anything else, including the default, goes to DeepSeek. Every model needs a configured
+            cost rate (`DEEPSEEK_COST_RATES` / `ANTHROPIC_COST_RATES`); one without is refused with 503.
         messages:
           type: array
           minItems: 1
@@ -457,7 +457,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          description: Gateway timeout, or the requested `claude-*` model is not available (no Anthropic key or no cost rate)
+          description: Gateway timeout, or the requested model is not available (no cost rate configured for it, or no Anthropic key for `claude-*`)
           content:
             application/json:
               schema:
