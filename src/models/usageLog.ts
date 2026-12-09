@@ -6,8 +6,8 @@ export async function insertUsageLog(log: Omit<UsageLog, 'id' | 'created_at'>): 
     `INSERT INTO usage_logs
        (tenant_id, request_id, model, prompt_tokens, completion_tokens, total_tokens,
         cost_usd, gateway_cost_usd, tenant_charge_usd, response_time_ms,
-        cache_hit, status_code, error_message)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        cache_hit, status_code, error_message, tool_call_count)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [
       log.tenant_id,
       log.request_id,
@@ -22,6 +22,7 @@ export async function insertUsageLog(log: Omit<UsageLog, 'id' | 'created_at'>): 
       log.cache_hit,
       log.status_code,
       log.error_message ?? null,
+      log.tool_call_count ?? 0,
     ]
   );
 }

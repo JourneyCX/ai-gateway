@@ -1,0 +1,10 @@
+{
+  "_note": "USD per 1M tokens. These are LIST prices (DeepSeek at peak rates), entered 2026-12-09 and not verified against the provider pages: check them against DeepSeek's and Anthropic's current pricing pages before relying on the cost figures. A model whose prices are null shows cost as n/a. To re-cost a finished run without new model calls, pass --rescore bakeoff-results/<date>.json. deepseek-v4-flash is a retired alias billed as deepseek-flash.",
+  "as_of": "2026-12-09",
+  "models": {
+    "deepseek-flash": { "input_per_1m": 0.30, "output_per_1m": 1.20 },
+    "deepseek-v4-pro": { "input_per_1m": 1.32, "output_per_1m": 3.96 },
+    "claude-haiku-5-5": { "input_per_1m": 0.10, "output_per_1m": 0.50 },
+    "claude-sonnet-5-5": { "input_per_1m": 2, "output_per_1m": 10 }
+  }
+}

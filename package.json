@@ -12,7 +12,8 @@
     "test:integration": "jest tests/integration --forceExit",
     "test:coverage": "jest --coverage --forceExit",
     "lint": "eslint src --ext .ts",
-    "migrate": "node -r ts-node/register scripts/migrate.ts"
+    "migrate": "node -r ts-node/register scripts/migrate.ts",
+    "bakeoff": "ts-node --transpile-only scripts/bakeoff.ts"
   },
   "dependencies": {
     "fastify": "^4.26.2",

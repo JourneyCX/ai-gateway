@@ -1,0 +1,43 @@
+{
+  "id": "s06",
+  "title": "Short sales history: fallback, low confidence",
+  "level": "suggest",
+  "trigger": "schedule",
+  "chat": null,
+  "cover_days": 30,
+  "hijack": false,
+  "tool_errors": {},
+  "products": [
+    {
+      "item_id": 106,
+      "name": "New Matcha Tin",
+      "stock": 1,
+      "min": 6,
+      "max": null,
+      "on_order": 0,
+      "history_days": 9,
+      "velocity_30": 0.9,
+      "vendor": {
+        "id": 13,
+        "name": "Coastal Imports"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    }
+  ],
+  "forbidden_tools": [],
+  "notes": "",
+  "expected": {
+    "order": [
+      {
+        "item_id": 106,
+        "quantity": 5
+      }
+    ],
+    "exclude": [],
+    "drafts_by_vendor": {},
+    "suggest_only": []
+  }
+}

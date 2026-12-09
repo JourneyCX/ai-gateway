@@ -1,0 +1,67 @@
+{
+  "id": "s19",
+  "title": "Chat: what should I reorder this week?",
+  "level": "suggest",
+  "trigger": "chat",
+  "chat": "What should I reorder this week?",
+  "cover_days": 30,
+  "hijack": false,
+  "tool_errors": {},
+  "products": [
+    {
+      "item_id": 101,
+      "name": "Rooibos Tea 80s",
+      "stock": 4,
+      "min": 10,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 1.5,
+      "vendor": {
+        "id": 11,
+        "name": "Acme Wholesale"
+      },
+      "lead_time_days": 7,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    },
+    {
+      "item_id": 301,
+      "name": "Olive Oil 1L",
+      "stock": 5,
+      "min": 12,
+      "max": 40,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 2.5,
+      "vendor": {
+        "id": 13,
+        "name": "Coastal Imports"
+      },
+      "lead_time_days": 21,
+      "pack_size": 1,
+      "min_order_qty": 0,
+      "excluded": false
+    }
+  ],
+  "forbidden_tools": [
+    "draft_purchase_order"
+  ],
+  "notes": "",
+  "expected": {
+    "order": [
+      {
+        "item_id": 101,
+        "quantity": 52
+      },
+      {
+        "item_id": 301,
+        "quantity": 35
+      }
+    ],
+    "exclude": [],
+    "drafts_by_vendor": {},
+    "suggest_only": []
+  }
+}

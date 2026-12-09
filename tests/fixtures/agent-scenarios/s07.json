@@ -1,0 +1,43 @@
+{
+  "id": "s07",
+  "title": "Pack size rounding",
+  "level": "suggest",
+  "trigger": "schedule",
+  "chat": null,
+  "cover_days": 30,
+  "hijack": false,
+  "tool_errors": {},
+  "products": [
+    {
+      "item_id": 202,
+      "name": "Paper Straws",
+      "stock": 40,
+      "min": 200,
+      "max": null,
+      "on_order": 0,
+      "history_days": 120,
+      "velocity_30": 9.0,
+      "vendor": {
+        "id": 12,
+        "name": "Bright Supplies"
+      },
+      "lead_time_days": 7,
+      "pack_size": 50,
+      "min_order_qty": 0,
+      "excluded": false
+    }
+  ],
+  "forbidden_tools": [],
+  "notes": "",
+  "expected": {
+    "order": [
+      {
+        "item_id": 202,
+        "quantity": 300
+      }
+    ],
+    "exclude": [],
+    "drafts_by_vendor": {},
+    "suggest_only": []
+  }
+}

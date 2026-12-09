@@ -133,6 +133,29 @@ Response includes standard OpenAI fields plus:
 }
 ```
 
+#### Tool calling and the Claude provider
+
+`tools` (function definitions), `tool_choice`, `role: "tool"` messages with `tool_call_id`, and
+assistant messages with `content: null` + `tool_calls` are accepted in the OpenAI format.
+DeepSeek's `tool_calls` and `finish_reason: "tool_calls"` come back unchanged.
+
+- **Provider by model name:** `claude-*` goes to Anthropic (Messages API; tools, `tool_use` and
+  `tool_result` are mapped both ways). Everything else, including the default `deepseek-chat`,
+  stays on DeepSeek.
+- **No caching:** a request with `tools`, `tool_choice`, a `tool` message or assistant `tool_calls`
+  is never served from the response cache and its response is never stored.
+- **Usage:** `usage_logs.tool_call_count` and the Prometheus counter `ai_gateway_tool_calls_total`
+  (`tenant_id`, `model`, `provider`).
+- **Unknown request fields** are ignored and never forwarded.
+- **Claude differences:** `temperature` is capped at 1; `top_p` is sent only without `temperature`;
+  penalties are dropped; `max_tokens` defaults to `ANTHROPIC_DEFAULT_MAX_TOKENS`.
+- **Every model needs a cost rate.** A request is refused (503) rather than served unbilled or billed at
+  another model's price when the model has no entry in `DEEPSEEK_COST_RATES` (exact id; only
+  `deepseek-chat` by default) or `ANTHROPIC_COST_RATES` (or `ANTHROPIC_API_KEY` is unset).
+
+Model bake-off for the agents work (WP 1.2): `npm run bakeoff -- --dry-run`, then see
+[`scripts/bakeoff.ts`](scripts/bakeoff.ts) and `tests/fixtures/agent-scenarios/README.md`.
+
 ### Tenant endpoints
 
 | Method | Path | Auth | Description |
@@ -251,6 +274,10 @@ All configuration via environment variables (see [`.env.example`](.env.example))
 | `ADMIN_API_KEY` | required | Key for admin endpoints |
 | `DATABASE_URL` | required | PostgreSQL connection string |
 | `REDIS_URL` | required | Redis connection string |
+| `DEEPSEEK_COST_RATES` | `{"deepseek-chat":{"input":0.56,"output":1.68}}` | JSON `{"model-id":{"input":USD,"output":USD}}` per 1M tokens, exact model id; a non-claude model without an entry is refused (503) |
+| `ANTHROPIC_API_KEY` | unset | Enables `claude-*` models |
+| `ANTHROPIC_COST_RATES` | `{}` | JSON `{"model-id":{"input":USD,"output":USD}}` per 1M tokens; a claude model without an entry is refused |
+| `ANTHROPIC_BASE_URL` / `_VERSION` / `_TIMEOUT_MS` / `_MAX_RETRIES` / `_DEFAULT_MAX_TOKENS` | see `.env.example` | Anthropic client settings |
 | `PORT` | `8080` | Server port |
 | `LOG_LEVEL` | `info` | trace/debug/info/warn/error |
 | `RATE_LIMIT_RPM` | `60` | Requests per minute per tenant |
@@ -300,6 +327,11 @@ Migrations run automatically via Docker (`/docker-entrypoint-initdb.d`). To run 
 ```bash
 psql $DATABASE_URL -f migrations/001_initial_schema.sql
 ```
+
+On an existing database apply new migrations by hand **before** deploying the code that needs them
+(the init directory only runs on an empty volume). `003_tool_call_count.sql` adds
+`usage_logs.tool_call_count`; the new code writes that column, so deploying it first would fail
+every usage-log insert (responses still succeed, the log row is lost).
 
 ### Partitioned usage_logs
 

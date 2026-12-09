@@ -31,6 +31,13 @@ export const errorsTotal = new client.Counter({
   registers: [register],
 });
 
+export const toolCallsTotal = new client.Counter({
+  name: 'ai_gateway_tool_calls_total',
+  help: 'Total tool calls returned by models',
+  labelNames: ['tenant_id', 'model', 'provider'],
+  registers: [register],
+});
+
 // ── Histograms ──────────────────────────────────────────────
 
 export const requestDuration = new client.Histogram({

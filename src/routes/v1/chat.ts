@@ -1,39 +1,29 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { z } from 'zod';
 import { authenticateRequest } from '../../middleware/auth';
 import { resolveTenant } from '../../middleware/tenant';
 import { tenantRateLimit } from '../../middleware/rateLimit';
 import { enforceQuota } from '../../middleware/quota';
 import { requestLogger } from '../../middleware/logging';
 import { chatCompletion, DeepSeekError, GatewayTimeoutError } from '../../services/deepseek';
+import {
+  anthropicChatCompletion,
+  anthropicRatesFor,
+  AnthropicError,
+  InvalidToolArgumentsError,
+} from '../../services/anthropic';
+import { deepseekRatesFor, ProviderNotConfiguredError } from '../../services/rates';
+import { providerForModel } from '../../services/provider';
+import { chatRequestSchema, usesToolCalling } from '../../schemas/chat';
 import { getCachedResponse, setCachedResponse } from '../../services/cache';
 import { buildCostBreakdown } from '../../services/billing';
 import { incrementQuotaCounters, recordDailySummary, logUsage, getQuotaStatus } from '../../services/usage';
-import { requestsTotal, requestDuration, errorsTotal } from '../../utils/metrics';
+import { requestsTotal, requestDuration, errorsTotal, toolCallsTotal } from '../../utils/metrics';
 import { logger } from '../../utils/logger';
-import type { ChatCompletionRequest, Tenant } from '../../types';
+import type { ChatCompletionRequest, ChatCompletionResponse, Tenant } from '../../types';
 
-const chatRequestSchema = z.object({
-  model: z.string().min(1).default('deepseek-chat'),
-  messages: z
-    .array(
-      z.object({
-        role: z.enum(['system', 'user', 'assistant']),
-        content: z.string(),
-      })
-    )
-    .min(1),
-  temperature: z.number().min(0).max(2).optional(),
-  max_tokens: z.number().int().positive().max(32_768).optional(),
-  stream: z.literal(false).default(false),
-  top_p: z.number().min(0).max(1).optional(),
-  frequency_penalty: z.number().optional(),
-  presence_penalty: z.number().optional(),
-  // Matches DeepSeek's own real limit (max 4 stop sequences) -- capped here,
-  // not just left to DeepSeek to reject, so a caller gets an immediate 400
-  // instead of an opaque upstream error.
-  stop: z.array(z.string()).max(4).optional(),
-});
+function countToolCalls(response: ChatCompletionResponse): number {
+  return response.choices.reduce((n, c) => n + (c.message?.tool_calls?.length ?? 0), 0);
+}
 
 export async function chatRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post(
@@ -65,8 +55,37 @@ export async function chatRoutes(fastify: FastifyInstance): Promise<void> {
       const body = parsed.data as ChatCompletionRequest;
       const endTimer = requestDuration.startTimer({ tenant_id: String(tenantId), model: body.model });
 
+      const provider = providerForModel(body.model);
+
+      // Anthropic rejects empty or whitespace-only text blocks. Refuse such a user message here,
+      // before any upstream call. DeepSeek requests are left exactly as they were.
+      if (provider === 'anthropic' && body.messages.some((m) => m.role === 'user' && m.content.trim() === '')) {
+        endTimer();
+        requestsTotal.inc({ tenant_id: String(tenantId), model: body.model, status: '400' });
+        return reply.code(400).send({ error: 'user message content must not be empty' });
+      }
+      // A tool-calling exchange is never served from, or stored in, the response cache:
+      // the same messages can legitimately need a different tool call, and a cached
+      // tool_calls reply would replay an action the caller never asked for this time.
+      const bypassCache = usesToolCalling(body);
+
+      // Every model needs a configured cost rate; without one the request is refused before
+      // any upstream call, so nothing is ever served unbilled or billed at another model's rate.
+      let rates;
+      try {
+        rates = provider === 'anthropic' ? anthropicRatesFor(body.model) : deepseekRatesFor(body.model);
+      } catch (err) {
+        endTimer();
+        if (err instanceof ProviderNotConfiguredError) {
+          errorsTotal.inc({ tenant_id: String(tenantId), error_type: 'provider_not_configured' });
+          requestsTotal.inc({ tenant_id: String(tenantId), model: body.model, status: '503' });
+          return reply.code(503).send({ error: 'Model is not available on this gateway.' });
+        }
+        throw err;
+      }
+
       // ── 1. Cache check ───────────────────────────────────
-      const cached = await getCachedResponse(tenantId, body.messages, body.model);
+      const cached = bypassCache ? null : await getCachedResponse(tenantId, body.messages, body.model);
       if (cached) {
         endTimer();
         const quota = await getQuotaStatus(tenant);
@@ -99,19 +118,26 @@ export async function chatRoutes(fastify: FastifyInstance): Promise<void> {
         });
       }
 
-      // ── 2. Call DeepSeek ─────────────────────────────────
+      // ── 2. Call the provider ─────────────────────────────
       try {
-        const response = await chatCompletion(body, tenantId);
+        const response =
+          provider === 'anthropic'
+            ? await anthropicChatCompletion(body, tenantId)
+            : await chatCompletion(body, tenantId);
         const responseTimeMs = Date.now() - startTime;
+        const toolCallCount = countToolCalls(response);
 
-        const costs = buildCostBreakdown(response.usage, tenant.markup_multiplier, false);
+        const costs = buildCostBreakdown(response.usage, tenant.markup_multiplier, false, rates);
 
         // ── 3. Update counters (non-blocking) ─────────────
         await Promise.all([
           incrementQuotaCounters(tenantId, response.usage.total_tokens),
           recordDailySummary(tenantId, response.usage.total_tokens, costs.tenant_charge_usd),
-          setCachedResponse(tenantId, body.messages, body.model, response),
+          bypassCache ? Promise.resolve() : setCachedResponse(tenantId, body.messages, body.model, response),
         ]);
+        if (toolCallCount > 0) {
+          toolCallsTotal.inc({ tenant_id: String(tenantId), model: body.model, provider }, toolCallCount);
+        }
 
         void logUsage({
           tenant_id: tenantId,
@@ -126,6 +152,7 @@ export async function chatRoutes(fastify: FastifyInstance): Promise<void> {
           response_time_ms: responseTimeMs,
           cache_hit: false,
           status_code: 200,
+          tool_call_count: toolCallCount,
         });
 
         endTimer();
@@ -159,8 +186,13 @@ export async function chatRoutes(fastify: FastifyInstance): Promise<void> {
           return reply.code(503).send({ error: 'AI service request timed out. Please retry.' });
         }
 
-        if (err instanceof DeepSeekError) {
-          errorsTotal.inc({ tenant_id: String(tenantId), error_type: 'deepseek_error' });
+        if (err instanceof InvalidToolArgumentsError) {
+          requestsTotal.inc({ tenant_id: String(tenantId), model: body.model, status: '400' });
+          return reply.code(400).send({ error: 'Invalid request body', details: { messages: [err.message] } });
+        }
+
+        if (err instanceof DeepSeekError || err instanceof AnthropicError) {
+          errorsTotal.inc({ tenant_id: String(tenantId), error_type: err instanceof AnthropicError ? 'anthropic_error' : 'deepseek_error' });
           requestsTotal.inc({ tenant_id: String(tenantId), model: body.model, status: '500' });
           void logUsage({
             tenant_id: tenantId, request_id: requestId, model: body.model,

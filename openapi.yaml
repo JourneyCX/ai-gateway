@@ -32,15 +32,105 @@ components:
       name: X-API-Key
 
   schemas:
+    ToolCall:
+      type: object
+      required: [id, type, function]
+      properties:
+        id:
+          type: string
+          example: call_abc123
+        type:
+          type: string
+          enum: [function]
+        function:
+          type: object
+          required: [name, arguments]
+          properties:
+            name:
+              type: string
+            arguments:
+              type: string
+              description: Arguments as a JSON-encoded string (OpenAI format)
+              example: '{"item_id": 101}'
+
     ChatMessage:
+      description: |
+        One message. `tool` messages carry a tool result and must answer a `tool_calls` entry of
+        an earlier assistant message (matched by `tool_call_id`, answered once). An assistant
+        message needs `content`, `tool_calls`, or both (`content: null` with `tool_calls` is valid).
+      oneOf:
+        - type: object
+          required: [role, content]
+          properties:
+            role: { type: string, enum: [system, user] }
+            content: { type: string }
+        - type: object
+          required: [role]
+          properties:
+            role: { type: string, enum: [assistant] }
+            content: { type: [string, 'null'] }
+            tool_calls:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/ToolCall'
+        - type: object
+          required: [role, tool_call_id, content]
+          properties:
+            role: { type: string, enum: [tool] }
+            tool_call_id: { type: string }
+            content: { type: string }
+
+    AssistantMessage:
       type: object
       required: [role, content]
       properties:
         role:
           type: string
-          enum: [system, user, assistant]
+          enum: [assistant]
         content:
+          type: [string, 'null']
+          description: null when the model only made tool calls
+        tool_calls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolCall'
+
+    Tool:
+      type: object
+      required: [type, function]
+      properties:
+        type:
           type: string
+          enum: [function]
+        function:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              pattern: '^[a-zA-Z0-9_-]{1,64}$'
+            description:
+              type: string
+              maxLength: 4000
+            parameters:
+              type: object
+              description: JSON Schema for the arguments; must have `type` "object"
+
+    ToolChoice:
+      oneOf:
+        - type: string
+          enum: [none, auto, required]
+        - type: object
+          required: [type, function]
+          properties:
+            type: { type: string, enum: [function] }
+            function:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+          description: Force one function; it must be listed in `tools`
 
     ChatCompletionRequest:
       type: object
@@ -50,6 +140,10 @@ components:
           type: string
           default: deepseek-chat
           example: deepseek-chat
+          description: |
+            Selects the provider. `claude-*` goes to Anthropic (Messages API, mapped both ways);
+            anything else, including the default, goes to DeepSeek. Every model needs a configured
+            cost rate (`DEEPSEEK_COST_RATES` / `ANTHROPIC_COST_RATES`); one without is refused with 503.
         messages:
           type: array
           minItems: 1
@@ -72,6 +166,34 @@ components:
           type: number
           minimum: 0
           maximum: 1
+        frequency_penalty:
+          type: number
+          description: DeepSeek only; ignored for claude-* models
+        presence_penalty:
+          type: number
+          description: DeepSeek only; ignored for claude-* models
+        stop:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/Tool'
+          description: |
+            Functions the model may call (OpenAI format). When present, or when `tool_choice` or any
+            `tool` / assistant `tool_calls` message is present, the response cache is bypassed in
+            both directions: nothing is served from it and nothing is stored.
+        tool_choice:
+          $ref: '#/components/schemas/ToolChoice'
+          description: Requires `tools`. Default is `auto` when tools are given.
+      description: |
+        Unknown top-level fields are ignored and never forwarded to the provider.
+        For `claude-*`: `temperature` is capped at 1, `top_p` is sent only when `temperature` is absent,
+        and `max_tokens` defaults to the gateway's `ANTHROPIC_DEFAULT_MAX_TOKENS` (the Messages API requires one).
 
     TokenUsage:
       type: object
@@ -116,9 +238,11 @@ components:
               index:
                 type: integer
               message:
-                $ref: '#/components/schemas/ChatMessage'
+                $ref: '#/components/schemas/AssistantMessage'
               finish_reason:
                 type: string
+                description: '`stop`, `length`, `tool_calls` (the message carries `tool_calls`), `content_filter`'
+                example: tool_calls
         usage:
           $ref: '#/components/schemas/TokenUsage'
         x-tenant-usage:
@@ -250,7 +374,10 @@ paths:
         - `X-Tenant-ID`: CRM tenant numeric ID
         - `X-Request-ID` (optional): Client-supplied idempotency key
 
-        **Flow:** Auth → Tenant resolution → Rate limit → Quota check → Cache → DeepSeek → Log
+        **Flow:** Auth → Tenant resolution → Rate limit → Quota check → Cache (skipped for tool calling) → DeepSeek or Anthropic (by model name) → Log
+
+        **Tool calling:** pass `tools` / `tool_choice`; send tool results back as `role: tool` messages with `tool_call_id`.
+        `tool_calls` and `finish_reason: tool_calls` come back unchanged from DeepSeek and are mapped from `tool_use` for `claude-*`.
       tags: [Chat]
       parameters:
         - in: header
@@ -279,6 +406,8 @@ paths:
                   content: What were my top 5 products this month?
               temperature: 0.7
               max_tokens: 2000
+          # Tool-calling example: POST this, run the call yourself, then POST again with the
+          # assistant message and a `tool` message appended.
       responses:
         '200':
           description: Successful completion
@@ -328,7 +457,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          description: Gateway timeout
+          description: Gateway timeout, or the requested model is not available (no cost rate configured for it, or no Anthropic key for `claude-*`)
           content:
             application/json:
               schema:
