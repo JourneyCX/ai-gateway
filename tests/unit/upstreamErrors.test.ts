@@ -68,6 +68,15 @@ describe('Anthropic error logging', () => {
     expect(calls[0][0]).toMatchObject({ errorMessage: 'bad key [key]' });
   });
 
+  it('logs only the error code when there is no response', async () => {
+    const err = Object.assign(new Error(PROMPT), { code: 'ECONNRESET', config: { data: PROMPT } });
+    const http = { post: jest.fn<() => Promise<never>>().mockRejectedValue(err) };
+    await expect(anthropicChatCompletion(request, 1, http as never, 0)).rejects.toMatchObject({
+      message: 'Anthropic API error: unknown',
+    });
+    expect((logger.warn as jest.Mock).mock.calls[0][0]).toEqual({ model: 'claude-haiku-5-5', code: 'ECONNRESET' });
+  });
+
   it('logs dropped sampling parameters at debug', () => {
     toAnthropicRequest(request, 1);
     expect(logger.debug).toHaveBeenCalledWith(

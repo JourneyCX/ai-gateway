@@ -331,6 +331,9 @@ export async function anthropicChatCompletion(
           { status, model: payload.model, ...upstreamErrorDetail(axiosErr.response.data, payload) },
           'Anthropic API returned an error'
         );
+      } else {
+        // No response at all (DNS, reset, refused): the network error code is the only reason there is.
+        logger.warn({ model: payload.model, code: axiosErr.code ?? 'unknown' }, 'Anthropic API request got no response');
       }
       // The message the caller of this function sees stays generic.
       throw new AnthropicError(`Anthropic API error: ${status ?? 'unknown'}`, status ?? 500);
