@@ -54,8 +54,11 @@ ADMIN_API_KEY=$(openssl rand -hex 32)     # Admin operations
 
 ```bash
 cd docker
-docker compose up -d
+docker compose --env-file ../.env up -d
 ```
+
+Without `--env-file`, Compose reads `docker/.env`, not the project's `.env`, and the Claude and
+cost-rate settings are not passed to the gateway.
 
 This starts:
 - Gateway on port `8080`
@@ -148,7 +151,7 @@ DeepSeek's `tool_calls` and `finish_reason: "tool_calls"` come back unchanged.
   (`tenant_id`, `model`, `provider`).
 - **Unknown request fields** are ignored and never forwarded.
 - **Claude differences:** `temperature` is capped at 1; `top_p` is sent only without `temperature`;
-  penalties are dropped; `max_tokens` defaults to `ANTHROPIC_DEFAULT_MAX_TOKENS`.
+  both are dropped for models in `ANTHROPIC_NO_SAMPLING_MODELS`; penalties are dropped; `max_tokens` defaults to `ANTHROPIC_DEFAULT_MAX_TOKENS`.
 - **Every model needs a cost rate.** A request is refused (503) rather than served unbilled or billed at
   another model's price when the model has no entry in `DEEPSEEK_COST_RATES` (exact id; only
   `deepseek-chat` by default) or `ANTHROPIC_COST_RATES` (or `ANTHROPIC_API_KEY` is unset).
@@ -278,6 +281,7 @@ All configuration via environment variables (see [`.env.example`](.env.example))
 | `ANTHROPIC_API_KEY` | unset | Enables `claude-*` models |
 | `ANTHROPIC_COST_RATES` | `{}` | JSON `{"model-id":{"input":USD,"output":USD}}` per 1M tokens; a claude model without an entry is refused |
 | `ANTHROPIC_BASE_URL` / `_VERSION` / `_TIMEOUT_MS` / `_MAX_RETRIES` / `_DEFAULT_MAX_TOKENS` | see `.env.example` | Anthropic client settings |
+| `ANTHROPIC_NO_SAMPLING_MODELS` | `claude-haiku-5-5,claude-sonnet-5-5` | Comma-separated model ids (prefix match) that get no `temperature` / `top_p` |
 | `PORT` | `8080` | Server port |
 | `LOG_LEVEL` | `info` | trace/debug/info/warn/error |
 | `RATE_LIMIT_RPM` | `60` | Requests per minute per tenant |

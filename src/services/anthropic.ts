@@ -74,6 +74,42 @@ export interface AnthropicResponse {
   };
 }
 
+// ── Model capabilities ──────────────────────────────────────
+
+/** Listed ids match by prefix, as cost rates do, so a dated snapshot behaves like its family. */
+export function rejectsSampling(model: string, list: string[] = config.ANTHROPIC_NO_SAMPLING_MODELS): boolean {
+  return list.some((id) => model.startsWith(id));
+}
+
+// ── Upstream error reporting ────────────────────────────────
+
+const ECHO_LENGTH = 20;
+
+/** Every string value in the parts of the request that carry caller content. */
+function requestStrings(value: unknown, out: string[] = []): string[] {
+  if (typeof value === 'string') out.push(value);
+  else if (value && typeof value === 'object') Object.values(value).forEach((v) => requestStrings(v, out));
+  return out;
+}
+
+/**
+ * The error type and message Anthropic returned, safe to log: nothing else from the response,
+ * the message withheld if it quotes the request, key-shaped text masked, length capped.
+ */
+export function upstreamErrorDetail(data: unknown, payload: AnthropicRequest): { errorType: string; errorMessage: string } {
+  const error = (data as { error?: { type?: unknown; message?: unknown } } | undefined)?.error;
+  const errorType = typeof error?.type === 'string' ? error.type.slice(0, 100) : 'unknown';
+  if (typeof error?.message !== 'string') return { errorType, errorMessage: 'no message' };
+
+  const message = error.message.replace(/sk-[A-Za-z0-9_-]+/g, '[key]').slice(0, 500);
+  const content = requestStrings([payload.system, payload.messages, payload.tools]);
+  for (let i = 0; i + ECHO_LENGTH <= message.length; i++) {
+    const part = message.slice(i, i + ECHO_LENGTH);
+    if (content.some((s) => s.includes(part))) return { errorType, errorMessage: '[withheld: quotes the request]' };
+  }
+  return { errorType, errorMessage: message };
+}
+
 // ── OpenAI → Anthropic ──────────────────────────────────────
 
 function parseToolArguments(call: ToolCall): Record<string, unknown> {
@@ -157,8 +193,11 @@ export function toAnthropicRequest(
 
   // Anthropic's temperature range is 0..1 (OpenAI's is 0..2): clamp. Models do not accept
   // temperature and top_p together, so temperature wins. frequency/presence penalties have
-  // no Anthropic equivalent and are dropped.
-  if (req.temperature !== undefined) out.temperature = Math.min(req.temperature, 1);
+  // no Anthropic equivalent and are dropped. Some models reject sampling settings altogether.
+  if (rejectsSampling(req.model)) {
+    const dropped = (['temperature', 'top_p'] as const).filter((k) => req[k] !== undefined);
+    if (dropped.length > 0) logger.debug({ model: req.model, dropped }, 'Sampling parameters dropped for this model');
+  } else if (req.temperature !== undefined) out.temperature = Math.min(req.temperature, 1);
   else if (req.top_p !== undefined) out.top_p = req.top_p;
   if (req.stop) out.stop_sequences = req.stop;
   return out;
@@ -285,7 +324,15 @@ export async function anthropicChatCompletion(
       if (axiosErr.code === 'ECONNABORTED' || axiosErr.code === 'ETIMEDOUT') {
         throw new GatewayTimeoutError('Anthropic request timed out');
       }
-      // Never include the response body: it can echo the prompt.
+      // Log only Anthropic's error type and message; never the axios error (it holds the request
+      // and the API key header) or the rest of the body, which can echo the prompt.
+      if (axiosErr.response) {
+        logger.warn(
+          { status, model: payload.model, ...upstreamErrorDetail(axiosErr.response.data, payload) },
+          'Anthropic API returned an error'
+        );
+      }
+      // The message the caller of this function sees stays generic.
       throw new AnthropicError(`Anthropic API error: ${status ?? 'unknown'}`, status ?? 500);
     }
   }

@@ -21,6 +21,17 @@ services:
       - DEFAULT_MARKUP_MULTIPLIER=${DEFAULT_MARKUP_MULTIPLIER:-10.0}
       - ENABLE_METRICS=true
       - ENABLE_CACHE=true
+      # Name only: passed through from the shell or --env-file, and left unset in the container
+      # when unset (an empty value would fail the gateway's config check).
+      - DEEPSEEK_COST_RATES
+      - ANTHROPIC_API_KEY
+      - ANTHROPIC_BASE_URL
+      - ANTHROPIC_VERSION
+      - ANTHROPIC_TIMEOUT_MS
+      - ANTHROPIC_MAX_RETRIES
+      - ANTHROPIC_DEFAULT_MAX_TOKENS
+      - ANTHROPIC_COST_RATES
+      - ANTHROPIC_NO_SAMPLING_MODELS
     depends_on:
       postgres:
         condition: service_healthy

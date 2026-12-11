@@ -50,6 +50,12 @@ const schema = z.object({
   // The Messages API requires max_tokens; used when the caller sends none
   ANTHROPIC_DEFAULT_MAX_TOKENS: z.coerce.number().int().positive().default(4096),
   ANTHROPIC_COST_RATES: costRates('{}'),
+  // Comma-separated model ids (matched by prefix, like the cost rates) that reject sampling
+  // settings: temperature and top_p are dropped before the call.
+  ANTHROPIC_NO_SAMPLING_MODELS: z
+    .string()
+    .default('claude-haiku-5-5,claude-sonnet-5-5')
+    .transform((v) => v.split(',').map((m) => m.trim()).filter(Boolean)),
 
   // Database
   DATABASE_URL: z.string().min(1),

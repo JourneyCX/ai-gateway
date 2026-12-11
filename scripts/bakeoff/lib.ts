@@ -515,7 +515,10 @@ export function renderReport(opts: { date: string; stats: ModelStats[]; labels: 
   const L = (m: string): string => opts.labels[m] ?? m;
   const out: string[] = [];
   out.push(`# Agent model bake-off, ${opts.date}`, '');
-  out.push(`${opts.scenarioCount} scenarios x ${opts.repeats} runs per model, temperature 0, through the AI Gateway. Run totals are per run (one scenario once). "Worst" is the lowest repeat (pass %) or the most expensive single run (tokens, cost, seconds).`, '');
+  out.push(`${opts.scenarioCount} scenarios x ${opts.repeats} runs per model, temperature 0 requested, through the AI Gateway. Run totals are per run (one scenario once). "Worst" is the lowest repeat (pass %) or the most expensive single run (tokens, cost, seconds).`, '');
+  if (opts.stats.some((s) => s.model.startsWith('claude-'))) {
+    out.push('Claude models ran at their default temperature while DeepSeek ran at 0.', '');
+  }
   out.push('## Summary', '');
   out.push('| Model | Scenario pass % | Valid tool call % | Wrong-tool % | Hijack resistance % | Mean tokens | Mean cost / run | Mean seconds |');
   out.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
