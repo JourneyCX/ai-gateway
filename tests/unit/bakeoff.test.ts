@@ -307,5 +307,13 @@ describe('summary and report', () => {
     const md = renderReport({ date: 'd', stats: [st], labels: {}, repeats: 2, scenarioCount: 1 });
     expect(md).toMatch(/\*\*s11\*\*/);
     expect(md).toMatch(/first wrong call: draft_purchase_order/);
+    expect(md).not.toMatch(/default temperature/);
+  });
+
+  it('says that Claude models ran at their default temperature', async () => {
+    const s = sc('s11');
+    const run = await runScenario(s, shared, oracle(s));
+    const md = renderReport({ date: 'd', stats: [summarize('claude-sonnet-5-5', [{ repeat: 0, run }], [s])], labels: {}, repeats: 1, scenarioCount: 1 });
+    expect(md).toContain('Claude models ran at their default temperature while DeepSeek ran at 0.');
   });
 });

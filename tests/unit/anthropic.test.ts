@@ -15,6 +15,7 @@ jest.mock('../../src/config', () => ({
     ANTHROPIC_MAX_RETRIES: 3,
     ANTHROPIC_DEFAULT_MAX_TOKENS: 4096,
     ANTHROPIC_COST_RATES: { 'claude-haiku-5-5': { input: 1, output: 5 }, 'claude-sonnet-5-5': { input: 3, output: 15 } },
+    ANTHROPIC_NO_SAMPLING_MODELS: ['claude-haiku-5-5', 'claude-sonnet-5-5'],
   },
 }));
 
@@ -78,17 +79,29 @@ describe('toAnthropicRequest', () => {
   });
 
   it('keeps an explicit max_tokens, stop sequences and clamps temperature to 1', () => {
-    const out = toAnthropicRequest(req({ max_tokens: 100, stop: ['END'], temperature: 1.7 }), 1);
+    const out = toAnthropicRequest(req({ model: 'claude-opus-4-6', max_tokens: 100, stop: ['END'], temperature: 1.7 }), 1);
     expect(out).toMatchObject({ max_tokens: 100, stop_sequences: ['END'], temperature: 1 });
   });
 
   it('sends top_p only when temperature is absent, and drops penalties', () => {
-    const both = toAnthropicRequest(req({ temperature: 0, top_p: 0.5, frequency_penalty: 1, presence_penalty: 1 }), 1);
+    const model = 'claude-opus-4-6';
+    const both = toAnthropicRequest(req({ model, temperature: 0, top_p: 0.5, frequency_penalty: 1, presence_penalty: 1 }), 1);
     expect(both.temperature).toBe(0);
     expect(both).not.toHaveProperty('top_p');
     expect(both).not.toHaveProperty('frequency_penalty');
-    expect(toAnthropicRequest(req({ top_p: 0.5 }), 1).top_p).toBe(0.5);
+    expect(toAnthropicRequest(req({ model, top_p: 0.5 }), 1).top_p).toBe(0.5);
   });
+
+  it.each(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-5-20990101'])(
+    'sends no sampling parameters to %s',
+    (model) => {
+      for (const over of [{ temperature: 0 }, { top_p: 0.5 }, { temperature: 0.2, top_p: 0.5 }]) {
+        const out = toAnthropicRequest(req({ model, ...over }), 1);
+        expect(out).not.toHaveProperty('temperature');
+        expect(out).not.toHaveProperty('top_p');
+      }
+    }
+  );
 
   it('maps tools to name / description / input_schema', () => {
     const out = toAnthropicRequest(req({ tools }), 1);

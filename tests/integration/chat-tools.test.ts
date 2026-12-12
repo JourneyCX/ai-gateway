@@ -25,6 +25,7 @@ jest.mock('../../src/config', () => ({
     ANTHROPIC_TIMEOUT_MS: 1000,
     ANTHROPIC_MAX_RETRIES: 1,
     ANTHROPIC_DEFAULT_MAX_TOKENS: 4096,
+    ANTHROPIC_NO_SAMPLING_MODELS: ['claude-haiku-5-5', 'claude-sonnet-5-5'],
     ANTHROPIC_COST_RATES: { 'claude-haiku-5-5': { input: 1, output: 5 } },
     DATABASE_URL: 'postgresql://x:x@localhost/x',
     REDIS_URL: 'redis://localhost:6379',
@@ -427,8 +428,8 @@ describe('Claude provider (claude-*)', () => {
       messages: [{ role: 'user', content: [{ type: 'text', text: 'stock of 7?' }] }],
       tools: [{ name: 'get_stock', input_schema: tools[0].function.parameters }],
       tool_choice: { type: 'any' },
-      temperature: 0,
     });
+    expect(payload).not.toHaveProperty('temperature');
 
     const body = res.json();
     expect(body.choices[0].finish_reason).toBe('tool_calls');
